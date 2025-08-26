@@ -76,6 +76,8 @@ class LidarHandler:
             pc_msg (sensor_msgs/Pointcloud2): point cloud
             odom_msg (nav_msgs/Odometry): odometry estimate
         """
+        self.node.get_logger().error("REGISTERED SCAN....")
+
         if (odom_msg.pose.covariance[0] > 1000):
             self.node.get_logger().warn("Odom tracking failed, skipping frame")
             return

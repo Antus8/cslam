@@ -184,9 +184,11 @@ install(DIRECTORY include/${PROJECT_NAME}/
    PATTERN ".svn" EXCLUDE
 )
 
-install(DIRECTORY 
-   models
-   DESTINATION share/${PROJECT_NAME}/
+install(DIRECTORY config
+  launch
+  data
+  models
+  DESTINATION share/${PROJECT_NAME}
 )
 
 # Install nodes

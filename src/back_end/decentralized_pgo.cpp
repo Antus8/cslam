@@ -227,6 +227,7 @@ bool DecentralizedPGO::check_received_pose_graphs()
   {
     received_all &= received_pose_graphs_[id];
   }
+  
   return received_all;
 }
 
@@ -293,6 +294,7 @@ void DecentralizedPGO::inter_robot_loop_closure_callback(
 {
   if (msg->success)
   {
+    RCLCPP_INFO(node_->get_logger(), "INTER-ROBOT LOOP CLOSURE BETWEEN %d %d***", msg->robot0_id, msg->robot1_id);
     gtsam::Pose3 measurement = transform_msg_to_pose3(msg->transform);
 
     unsigned char robot0_c = ROBOT_LABEL(msg->robot0_id);
@@ -340,6 +342,11 @@ void DecentralizedPGO::current_neighbors_callback(
   }
   else
   {
+    RCLCPP_INFO(node_->get_logger(), "***END WAITING CALLED ON ROBOT %d BUT IT IS NOT AN OPTIMIZER", robot_id_);
+    for (auto id : current_neighbors_ids_.robots.ids)
+    {
+      RCLCPP_INFO(node_->get_logger(), "A new neighbor for %d is %d", robot_id_,  id);
+    }
     optimizer_state_ = OptimizerState::IDLE;
   }
 }
@@ -364,7 +371,8 @@ bool DecentralizedPGO::is_optimizer()
   {
     is_optimizer = false;
   }
-  return is_optimizer;
+  // return is_optimizer;
+  return true;
 }
 
 cslam_common_interfaces::msg::PoseGraph DecentralizedPGO::fill_pose_graph_msg(){
@@ -438,6 +446,7 @@ void DecentralizedPGO::get_pose_graph_callback(
 void DecentralizedPGO::pose_graph_callback(
     const cslam_common_interfaces::msg::PoseGraph::ConstSharedPtr msg)
 {
+  RCLCPP_INFO(node_->get_logger(), "ROBOT %d received PoseGraph from ROBOT %d***", robot_id_, msg->robot_id);
   if (optimizer_state_ == OptimizerState::WAITING_FOR_NEIGHBORS_POSEGRAPHS)
   {
     other_robots_graph_and_estimates_.insert(
@@ -513,7 +522,8 @@ void DecentralizedPGO::resquest_current_neighbors()
 }
 
 void DecentralizedPGO::start_waiting()
-{
+{ 
+  // RCLCPP_INFO(node_->get_logger(), "***ROBOT %d WAITING FOR NEIGHBORS", robot_id_);
   if (optimizer_state_ == OptimizerState::IDLE)
   {
     optimizer_state_ = OptimizerState::WAITING_FOR_NEIGHBORS_INFO;
@@ -665,6 +675,7 @@ void DecentralizedPGO::optimized_estimates_callback(
 void DecentralizedPGO::share_optimized_estimates(
     const gtsam::Values &estimates)
 {
+  // RCLCPP_INFO(node_->get_logger(), "***SHARING OPTIMIZED ESTIMATES FOR ROBOT %d", robot_id_);
   auto included_robots_ids = current_neighbors_ids_;
   included_robots_ids.robots.ids.push_back(robot_id_);
   for (unsigned int i = 0; i < included_robots_ids.robots.ids.size(); i++)
@@ -848,6 +859,8 @@ void DecentralizedPGO::start_optimization()
     logger_->log_initial_global_pose_graph(aggregate_pose_graph_.first, aggregate_pose_graph_.second);
   }
 
+  // RCLCPP_INFO(node_->get_logger(), "***ROBOT %d OPTIMIZING GRAPH", robot_id_);
+
   // Optimize graph
   optimization_result_ =
       std::async(&DecentralizedPGO::optimize, this, aggregate_pose_graph_.first,
@@ -861,7 +874,8 @@ void DecentralizedPGO::check_result_and_finish_optimization()
 
   if (status == std::future_status::ready)
   {
-    RCLCPP_DEBUG(node_->get_logger(), "Pose Graph Optimization completed.");
+    // RCLCPP_INFO(node_->get_logger(), "***ROBOT %d COMPLETED OPTIMIZATION", robot_id_);
+    // RCLCPP_DEBUG(node_->get_logger(), "Pose Graph Optimization completed.");
     auto result = optimization_result_.get();
     optimization_count_++;
 
@@ -882,7 +896,7 @@ void DecentralizedPGO::check_result_and_finish_optimization()
 }
 
 void DecentralizedPGO::optimization_loop_callback()
-{
+{ 
   if (!odometry_pose_estimates_->empty())
   {
     if (optimizer_state_ ==
@@ -906,6 +920,7 @@ void DecentralizedPGO::optimization_loop_callback()
     else if (optimizer_state_ == OptimizerState::START_OPTIMIZATION)
     {
       // Call optimization
+      // RCLCPP_INFO(node_->get_logger(), "***ROBOT %d STARTING OPTIMIZATION", robot_id_);
       start_optimization();
     }
     else if (optimizer_state_ == OptimizerState::OPTIMIZATION)

@@ -1,0 +1,25 @@
+session_name: swarm_slam_nebula
+
+environment:
+  DATA_PATH: '/home/antonello/jpl_nebula2_ws/src/localization/Swarm-SLAM/src/cslam/data/Nebula_mars_yard'
+  N_ROBOTS: '2'
+  RATE: '3'
+  DELAY: '10'
+
+
+options:
+  default-command: /bin/bash
+
+windows:
+  - window_name: pgo
+    layout: tiled
+    shell_command_before: source ~/jpl_nebula2_ws/install/setup.bash
+
+    panes:
+      # SWARM_SLAM
+      # - ros2 launch cslam_experiments graco_lidar.launch.py dataset_path:=$DATA_PATH num_robots:=$N_ROBOTS bag_start_delay:=$DELAY robot_delay_s:=10 max_nb_robots:=$N_ROBOTS
+      - bash -c "source ~/miniconda3/etc/profile.d/conda.sh; conda deactivate; source ~/jpl_nebula2_ws/install/setup.bash; ros2 launch cslam nebula_lidar.launch.py bag_start_delay:=$DELAY robot_delay_s:=10 max_nb_robots:=$N_ROBOTS"
+
+      # RVIZ
+      - bash -c "sleep 2; source ~/miniconda3/etc/profile.d/conda.sh; conda deactivate; source ~/jpl_nebula2_ws/install/setup.bash; ros2 launch cslam_visualization visualization_lidar.launch.py"
+      - bash -c "sleep 2; source ~/miniconda3/etc/profile.d/conda.sh; conda deactivate; source ~/jpl_nebula2_ws/install/setup.bash; ros2 launch cslam_visualization visualization_lidar.launch.py"
